@@ -3,14 +3,12 @@ import Image from "next/image";
 // Banners da tela inicial, exibidos abaixo do header.
 // Por enquanto mostra só o primeiro; a lista já fica pronta
 // para virar carrossel quando houver mais de um banner.
-const banners = [
-  {
-    src: "/banners/banner-natal.png",
-    alt: "…e o seu nome será: Maravilhoso Conselheiro, Deus Forte, Pai da Eternidade, Príncipe da Paz. Isaías 9:6b",
-    width: 960,
-    height: 347,
-  },
-];
+const banners: {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+}[] = [];
 
 export function HomeBanner() {
   const banner = banners[0];
