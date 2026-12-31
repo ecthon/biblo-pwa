@@ -6,9 +6,9 @@ import Image from "next/image";
 const banners = [
   {
     src: "/banners/banner-ano-novo.svg",
-    alt: "Feliz Ano Novo! Coroas o ano com a tua bondade. Salmos 65:11",
+    alt: "Feliz Ano Novo 2027! Até aqui nos ajudou o Senhor. 1 Samuel 7:12",
     width: 960,
-    height: 352,
+    height: 347,
   },
 ];
 
