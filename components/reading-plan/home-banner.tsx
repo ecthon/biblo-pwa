@@ -3,12 +3,14 @@ import Image from "next/image";
 // Banners da tela inicial, exibidos abaixo do header.
 // Por enquanto mostra só o primeiro; a lista já fica pronta
 // para virar carrossel quando houver mais de um banner.
-const banners: {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-}[] = [];
+const banners = [
+  {
+    src: "/banners/banner-ano-novo.svg",
+    alt: "Feliz Ano Novo! Coroas o ano com a tua bondade. Salmos 65:11",
+    width: 960,
+    height: 352,
+  },
+];
 
 export function HomeBanner() {
   const banner = banners[0];
