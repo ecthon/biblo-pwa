@@ -233,7 +233,7 @@ export function AuthForm() {
 
       <button
         type="button"
-        className="mt-4 w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+        className="mt-4 w-full text-center text-sm font-normal text-muted-foreground underline-offset-4 hover:underline"
         onClick={() => {
           setMode(mode === "entrar" ? "criar" : "entrar");
           setMessage(null);
