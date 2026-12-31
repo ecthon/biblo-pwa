@@ -8,9 +8,70 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Mail01Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { createClient } from "@/lib/supabase/client";
 
+
+type AuthMode = "entrar" | "criar";
+
+// Traduz os erros do Supabase Auth para mensagens claras em português,
+// dizendo o que provavelmente aconteceu e qual é o próximo passo.
+function friendlyAuthError(error: unknown, mode: AuthMode): string {
+  const code =
+    error && typeof error === "object" && "code" in error
+      ? String((error as { code?: unknown }).code ?? "")
+      : "";
+  const raw = error instanceof Error ? error.message : "";
+  const msg = raw.toLowerCase();
+
+  if (raw.includes("NEXT_PUBLIC_SUPABASE")) {
+    return "O app está sem a configuração do banco neste deploy. Avise o responsável.";
+  }
+  if (code === "invalid_credentials" || msg.includes("invalid login credentials")) {
+    return mode === "criar"
+      ? "Não foi possível criar a conta com esses dados. Confira o e-mail e a senha e tente de novo."
+      : "E-mail ou senha incorretos. Se você acabou de criar a conta, confirme o e-mail pelo link que enviamos antes de entrar (olhe também a caixa de spam). Se ainda não tem conta, toque em “Criar conta” abaixo.";
+  }
+  if (code === "email_not_confirmed" || msg.includes("email not confirmed")) {
+    return "Seu e-mail ainda não foi confirmado. Abra o link de confirmação que enviamos para a sua caixa de entrada (ou spam) e depois entre aqui.";
+  }
+  if (
+    code === "user_already_exists" ||
+    code === "email_exists" ||
+    msg.includes("already registered") ||
+    msg.includes("already exists")
+  ) {
+    return "Já existe uma conta com esse e-mail. Toque em “Já tem conta? Entrar” abaixo e entre com sua senha.";
+  }
+  if (code === "weak_password" || msg.includes("password should be")) {
+    return "Senha muito fraca. Use pelo menos 6 caracteres, misturando letras e números.";
+  }
+  if (
+    code === "email_address_invalid" ||
+    code === "validation_failed" ||
+    msg.includes("invalid email") ||
+    msg.includes("unable to validate email")
+  ) {
+    return "Esse e-mail não parece válido. Confira se digitou certinho, sem espaços.";
+  }
+  if (code === "signup_disabled" || msg.includes("signups not allowed")) {
+    return "O cadastro de novas contas está desativado no momento. Tente de novo mais tarde.";
+  }
+  if (
+    code.includes("rate_limit") ||
+    msg.includes("rate limit") ||
+    msg.includes("too many requests")
+  ) {
+    return "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.";
+  }
+  if (msg.includes("failed to fetch") || msg.includes("network")) {
+    return "Sem conexão com o servidor. Confira sua internet e tente de novo.";
+  }
+  return mode === "criar"
+    ? "Não foi possível criar a conta agora. Confira os dados e tente de novo em instantes."
+    : "Não foi possível entrar agora. Confira o e-mail e a senha e tente de novo em instantes.";
+}
+
 export function AuthForm() {
   const router = useRouter();
-  const [mode, setMode] = useState<"entrar" | "criar">("entrar");
+  const [mode, setMode] = useState<AuthMode>("entrar");
   const [name, setName] = useState("");
   const [surname, setSurname] = useState("");
   const [username, setUsername] = useState("");
@@ -38,6 +99,12 @@ export function AuthForm() {
           },
         });
         if (error) throw error;
+        if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          setMessage(
+            "Já existe uma conta com esse e-mail. Toque em “Já tem conta? Entrar” abaixo e entre com sua senha. Se você ainda não confirmou o e-mail, abra o link que enviamos antes.",
+          );
+          return;
+        }
         if (!data.session) {
           setShowConfirmEmail(true);
           return;
@@ -52,14 +119,7 @@ export function AuthForm() {
       router.push("/");
       router.refresh();
     } catch (error) {
-      setMessage(
-        error instanceof Error &&
-          error.message.includes("NEXT_PUBLIC_SUPABASE")
-          ? "O app está sem a configuração do banco neste deploy. Avise o responsável."
-          : error instanceof Error
-            ? error.message
-            : "Algo deu errado. Tente de novo.",
-      );
+      setMessage(friendlyAuthError(error, mode));
     } finally {
       setBusy(false);
     }
@@ -72,7 +132,7 @@ export function AuthForm() {
         provider: "google",
         options: { redirectTo: `${window.location.origin}/auth/callback` },
       });
-      if (error) setMessage(error.message);
+      if (error) setMessage(friendlyAuthError(error, mode));
     } catch {
       setMessage("O app está sem a configuração do banco neste deploy.");
     }
@@ -143,7 +203,7 @@ export function AuthForm() {
         </button>
         </div>
         {message && (
-          <p className="text-sm text-muted-foreground" role="status">
+          <p className="text-sm leading-6 text-red-600 dark:text-red-400" role="alert">
             {message}
           </p>
         )}
